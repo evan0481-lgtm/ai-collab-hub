@@ -2,7 +2,10 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
   <title>AI Collab Hub</title>
   <style>
     :root {
@@ -12,6 +15,7 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #3b82f6;
+      --auto: #8b5cf6;
       --user: #2563eb;
       --gemini: #0ea5e9;
       --chatgpt: #10b981;
@@ -81,7 +85,7 @@
       color: var(--muted);
       border: 1px solid var(--panel-light);
       white-space: nowrap;
-      padding: 5px 10px;
+      padding: 5px 11px;
       border-radius: 999px;
       font-size: 12px;
     }
@@ -89,6 +93,11 @@
       background: var(--accent);
       color: #fff;
       border-color: var(--accent);
+    }
+    .target-btn[data-target="AUTO"].active {
+      background: var(--auto);
+      border-color: var(--auto);
+      box-shadow: 0 0 10px rgba(139, 92, 246, 0.5);
     }
     #chat {
       flex: 1;
@@ -116,6 +125,7 @@
     .msg.USER { align-self: flex-end; background: var(--user); }
     .msg.GEMINI { align-self: flex-start; background: var(--panel); border-left: 4px solid var(--gemini); }
     .msg.CHATGPT { align-self: flex-start; background: var(--panel); border-left: 4px solid var(--chatgpt); }
+    .msg.REVIEW { align-self: flex-start; background: var(--panel); border-left: 4px solid var(--chatgpt); }
     .msg.CLAUDE { align-self: flex-start; background: var(--panel); border-left: 4px solid var(--claude); }
     .msg.MUSE { align-self: flex-start; background: var(--panel); border-left: 4px solid var(--muse); }
     .msg.ANTIGRAVITY { align-self: flex-start; background: var(--panel); border-left: 4px solid var(--antigravity); }
@@ -162,7 +172,8 @@
   </header>
 
   <div class="targets" id="targets">
-    <button class="target-btn active" data-target="GEMINI">@Gemini</button>
+    <button class="target-btn active" data-target="AUTO">⚡@원클릭 (자동)</button>
+    <button class="target-btn" data-target="GEMINI">@Gemini</button>
     <button class="target-btn" data-target="ALL">@전체 (릴레이)</button>
     <button class="target-btn" data-target="CHATGPT">@ChatGPT</button>
     <button class="target-btn" data-target="CLAUDE">@Claude</button>
@@ -173,25 +184,25 @@
   <div id="chat">
     <div class="msg GEMINI">
       <div class="meta">SYSTEM</div>
-      GAS 웹 앱 URL이 기본으로 연결되어 있습니다. 아래에서 멘션할 AI를 고르고 메시지를 보내보세요!
+      ⚡@원클릭 (자동) 모드가 기본 선택되었습니다. 할 일 한 줄만 적고 전송하면 [설계 → 자동 검토 → GitHub COLLAB_TASK.md 즉시 커밋]까지 한 번에 실행됩니다!
     </div>
   </div>
 
   <footer>
-    <textarea id="input" placeholder="지시 내용을 입력하세요... (예: RTU 0x15 이상값 필터링 설계해줘)"></textarea>
+    <textarea id="input" placeholder="지시 내용을 입력하세요... (예: RTU 0x15 이상값 필터링 로직 반영해줘)"></textarea>
     <button id="sendBtn" onclick="sendMessage()">전송</button>
   </footer>
 
   <script>
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwSpMVeS-UVb6rYrAta0JdvTXCMcs933gn7s35WgpCy4qoUApd5HYgkg_jAMqozhyi0gQ/exec';
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwLljmXmvkNOGcH9O9JzH8B9nQhV-1_TitZvifgiiW_V4W3YXM98H-p5QpTICT1kzGc9A/exec';
     const chatEl = document.getElementById('chat');
     const urlEl = document.getElementById('gasUrl');
     const projectEl = document.getElementById('project');
     const inputEl = document.getElementById('input');
     const sendBtn = document.getElementById('sendBtn');
-    let selectedTarget = 'GEMINI';
+    let selectedTarget = 'AUTO';
 
-    // 저장된 URL 복원 (없으면 기본 URL 자동 입력)
+    // 저장된 URL 복원 (없으면 v2 기본 URL 자동 입력)
     urlEl.value = localStorage.getItem('AI_HUB_GAS_URL') || DEFAULT_GAS_URL;
     if (!localStorage.getItem('AI_HUB_GAS_URL')) {
       localStorage.setItem('AI_HUB_GAS_URL', DEFAULT_GAS_URL);
@@ -251,10 +262,11 @@
       if (!url) return alert('상단에 GAS 웹 앱 URL을 입력하고 [저장]을 눌러주세요.');
       if (!message) return;
 
-      addMsg('USER', `USER → @${selectedTarget}`, message);
+      const displayLabel = selectedTarget === 'AUTO' ? '⚡원클릭(자동)' : `@${selectedTarget}`;
+      addMsg('USER', `USER → ${displayLabel}`, message);
       inputEl.value = '';
       sendBtn.disabled = true;
-      sendBtn.textContent = '전송중...';
+      sendBtn.textContent = selectedTarget === 'AUTO' ? '자동실행중...' : '전송중...';
 
       try {
         const res = await fetch(url, {
