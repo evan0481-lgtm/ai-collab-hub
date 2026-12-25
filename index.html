@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Collab Hub</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-light: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --user: #2563eb;
+      --gemini: #0ea5e9;
+      --chatgpt: #10b981;
+      --claude: #f59e0b;
+      --muse: #a855f7;
+      --antigravity: #ec4899;
+      --error: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: var(--panel);
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--panel-light);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    h1 { font-size: 16px; font-weight: 700; }
+    select, input[type="text"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--panel-light);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+    .url-row {
+      display: flex;
+      gap: 6px;
+    }
+    .url-row input { flex: 1; }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary { background: var(--panel-light); }
+    .targets {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 8px 14px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--panel-light);
+    }
+    .target-btn {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--panel-light);
+      white-space: nowrap;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+    .target-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 88%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg .meta {
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      opacity: 0.9;
+    }
+    .msg.USER { align-self: flex-end; background: var(--user); }
+    .msg.GEMINI { align-self: flex-start; background: var(--panel); border-left: 4px solid var(--gemini); }
+    .msg.CHATGPT { align-self: flex-start; background: var(--panel); border-left: 4px solid var(--chatgpt); }
+    .msg.CLAUDE { align-self: flex-start; background: var(--panel); border-left: 4px solid var(--claude); }
+    .msg.MUSE { align-self: flex-start; background: var(--panel); border-left: 4px solid var(--muse); }
+    .msg.ANTIGRAVITY { align-self: flex-start; background: var(--panel); border-left: 4px solid var(--antigravity); }
+    .msg.ERROR { align-self: flex-start; background: #450a0a; border-left: 4px solid var(--error); }
+    footer {
+      background: var(--panel);
+      padding: 10px 14px;
+      border-top: 1px solid var(--panel-light);
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+    textarea {
+      flex: 1;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--panel-light);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
+      resize: none;
+      min-height: 44px;
+      max-height: 120px;
+    }
+    #sendBtn { height: 44px; padding: 0 16px; }
+    #sendBtn:disabled { opacity: 0.5; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-row">
+      <h1>🤖 AI Collab Hub</h1>
+      <select id="project">
+        <option value="TW-REMS">TW-REMS</option>
+        <option value="HOMEPAGE">홈페이지 개편</option>
+        <option value="FIELD-APP">현장점검 앱</option>
+      </select>
+    </div>
+    <div class="url-row">
+      <input type="text" id="gasUrl" placeholder="GAS 웹 앱 URL (/exec) 붙여넣기" />
+      <button class="secondary" onclick="saveUrl()">저장</button>
+      <button class="secondary" onclick="loadHistory()">기록</button>
+    </div>
+  </header>
+
+  <div class="targets" id="targets">
+    <button class="target-btn active" data-target="GEMINI">@Gemini</button>
+    <button class="target-btn" data-target="ALL">@전체 (릴레이)</button>
+    <button class="target-btn" data-target="CHATGPT">@ChatGPT</button>
+    <button class="target-btn" data-target="CLAUDE">@Claude</button>
+    <button class="target-btn" data-target="MUSE">@Muse</button>
+    <button class="target-btn" data-target="ANTIGRAVITY">@Antigravity</button>
+  </div>
+
+  <div id="chat">
+    <div class="msg GEMINI">
+      <div class="meta">SYSTEM</div>
+      GAS 웹 앱 URL이 기본으로 연결되어 있습니다. 아래에서 멘션할 AI를 고르고 메시지를 보내보세요!
+    </div>
+  </div>
+
+  <footer>
+    <textarea id="input" placeholder="지시 내용을 입력하세요... (예: RTU 0x15 이상값 필터링 설계해줘)"></textarea>
+    <button id="sendBtn" onclick="sendMessage()">전송</button>
+  </footer>
+
+  <script>
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwSpMVeS-UVb6rYrAta0JdvTXCMcs933gn7s35WgpCy4qoUApd5HYgkg_jAMqozhyi0gQ/exec';
+    const chatEl = document.getElementById('chat');
+    const urlEl = document.getElementById('gasUrl');
+    const projectEl = document.getElementById('project');
+    const inputEl = document.getElementById('input');
+    const sendBtn = document.getElementById('sendBtn');
+    let selectedTarget = 'GEMINI';
+
+    // 저장된 URL 복원 (없으면 기본 URL 자동 입력)
+    urlEl.value = localStorage.getItem('AI_HUB_GAS_URL') || DEFAULT_GAS_URL;
+    if (!localStorage.getItem('AI_HUB_GAS_URL')) {
+      localStorage.setItem('AI_HUB_GAS_URL', DEFAULT_GAS_URL);
+    }
+
+    // 멘션 버튼 선택
+    document.querySelectorAll('.target-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.target-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedTarget = btn.dataset.target;
+      });
+    });
+
+    function saveUrl() {
+      const val = urlEl.value.trim();
+      if (!val) return alert('웹 앱 URL을 입력하세요.');
+      localStorage.setItem('AI_HUB_GAS_URL', val);
+      addMsg('GEMINI', 'SYSTEM', '웹 앱 URL이 브라우저에 저장되었습니다.');
+    }
+
+    function addMsg(role, label, text) {
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      div.innerHTML = `<div class="meta">${label}</div>`;
+      const body = document.createElement('div');
+      body.textContent = text;
+      div.appendChild(body);
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    async function loadHistory() {
+      const url = urlEl.value.trim();
+      if (!url) return alert('먼저 GAS 웹 앱 URL을 입력하세요.');
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'history', project: projectEl.value })
+        });
+        const data = await res.json();
+        chatEl.innerHTML = '';
+        (data.history || []).forEach(item => {
+          addMsg(item.sender === 'USER' ? 'USER' : item.sender, item.sender, item.text);
+        });
+        if (!data.history || data.history.length === 0) {
+          addMsg('GEMINI', 'SYSTEM', '아직 저장된 대화 기록이 없습니다.');
+        }
+      } catch (err) {
+        addMsg('ERROR', 'ERROR', '기록 불러오기 실패: ' + err.message);
+      }
+    }
+
+    async function sendMessage() {
+      const url = urlEl.value.trim();
+      const message = inputEl.value.trim();
+      if (!url) return alert('상단에 GAS 웹 앱 URL을 입력하고 [저장]을 눌러주세요.');
+      if (!message) return;
+
+      addMsg('USER', `USER → @${selectedTarget}`, message);
+      inputEl.value = '';
+      sendBtn.disabled = true;
+      sendBtn.textContent = '전송중...';
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          body: JSON.stringify({
+            project: projectEl.value,
+            target: selectedTarget,
+            message
+          })
+        });
+        const data = await res.json();
+
+        if (data.results) {
+          Object.entries(data.results).forEach(([ai, reply]) => {
+            addMsg(ai, ai, reply);
+          });
+        }
+        if (data.errors) {
+          Object.entries(data.errors).forEach(([ai, err]) => {
+            addMsg('ERROR', `${ai} 오류`, err);
+          });
+        }
+      } catch (err) {
+        addMsg('ERROR', '통신 오류', err.message);
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = '전송';
+      }
+    }
+
+    // Enter 전송 (Shift+Enter 줄바꿈)
+    inputEl.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+  </script>
+</body>
+</html>
