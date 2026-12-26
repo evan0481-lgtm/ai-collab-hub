@@ -38,17 +38,30 @@
       padding: 12px 14px;
       border-bottom: 1px solid var(--panel-light);
       display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .top-row {
-      display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
     }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
     h1 { font-size: 16px; font-weight: 700; }
-    select, input[type="text"] {
+    .badge {
+      font-size: 11px;
+      background: #064e3b;
+      color: #6ee7b7;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .header-right {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    select {
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--panel-light);
@@ -56,11 +69,6 @@
       padding: 6px 10px;
       font-size: 13px;
     }
-    .url-row {
-      display: flex;
-      gap: 6px;
-    }
-    .url-row input { flex: 1; }
     button {
       background: var(--accent);
       color: #fff;
@@ -156,17 +164,16 @@
 </head>
 <body>
   <header>
-    <div class="top-row">
+    <div class="header-left">
       <h1>🤖 AI Collab Hub</h1>
+      <span class="badge">v2 고정</span>
+    </div>
+    <div class="header-right">
       <select id="project">
         <option value="TW-REMS">TW-REMS</option>
         <option value="HOMEPAGE">홈페이지 개편</option>
         <option value="FIELD-APP">현장점검 앱</option>
       </select>
-    </div>
-    <div class="url-row">
-      <input type="text" id="gasUrl" placeholder="GAS 웹 앱 URL (/exec) 붙여넣기" />
-      <button class="secondary" onclick="saveUrl()">저장</button>
       <button class="secondary" onclick="loadHistory()">기록</button>
     </div>
   </header>
@@ -184,7 +191,7 @@
   <div id="chat">
     <div class="msg GEMINI">
       <div class="meta">SYSTEM</div>
-      ⚡@원클릭 (자동) 모드가 기본 선택되었습니다. 할 일 한 줄만 적고 전송하면 [설계 → 자동 검토 → GitHub COLLAB_TASK.md 즉시 커밋]까지 한 번에 실행됩니다!
+      최신 v2 백엔드에 고정 연결되었습니다. 집 PC·회사 PC·폴드6 어디서 열어도 같은 환경으로 동작합니다.
     </div>
   </div>
 
@@ -194,19 +201,16 @@
   </footer>
 
   <script>
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwLljmXmvkNOGcH9O9JzH8B9nQhV-1_TitZvifgiiW_V4W3YXM98H-p5QpTICT1kzGc9A/exec';
+    // localStorage 꼬임 방지를 위해 최신 v2 URL 고정
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwLljmXmvkNOGcH9O9JzH8B9nQhV-1_TitZvifgiiW_V4W3YXM98H-p5QpTICT1kzGc9A/exec';
     const chatEl = document.getElementById('chat');
-    const urlEl = document.getElementById('gasUrl');
     const projectEl = document.getElementById('project');
     const inputEl = document.getElementById('input');
     const sendBtn = document.getElementById('sendBtn');
     let selectedTarget = 'AUTO';
 
-    // 저장된 URL 복원 (없으면 v2 기본 URL 자동 입력)
-    urlEl.value = localStorage.getItem('AI_HUB_GAS_URL') || DEFAULT_GAS_URL;
-    if (!localStorage.getItem('AI_HUB_GAS_URL')) {
-      localStorage.setItem('AI_HUB_GAS_URL', DEFAULT_GAS_URL);
-    }
+    // 예전 localStorage 캐시 제거
+    localStorage.removeItem('AI_HUB_GAS_URL');
 
     // 멘션 버튼 선택
     document.querySelectorAll('.target-btn').forEach(btn => {
@@ -216,13 +220,6 @@
         selectedTarget = btn.dataset.target;
       });
     });
-
-    function saveUrl() {
-      const val = urlEl.value.trim();
-      if (!val) return alert('웹 앱 URL을 입력하세요.');
-      localStorage.setItem('AI_HUB_GAS_URL', val);
-      addMsg('GEMINI', 'SYSTEM', '웹 앱 URL이 브라우저에 저장되었습니다.');
-    }
 
     function addMsg(role, label, text) {
       const div = document.createElement('div');
@@ -236,10 +233,8 @@
     }
 
     async function loadHistory() {
-      const url = urlEl.value.trim();
-      if (!url) return alert('먼저 GAS 웹 앱 URL을 입력하세요.');
       try {
-        const res = await fetch(url, {
+        const res = await fetch(GAS_URL, {
           method: 'POST',
           body: JSON.stringify({ action: 'history', project: projectEl.value })
         });
@@ -257,9 +252,7 @@
     }
 
     async function sendMessage() {
-      const url = urlEl.value.trim();
       const message = inputEl.value.trim();
-      if (!url) return alert('상단에 GAS 웹 앱 URL을 입력하고 [저장]을 눌러주세요.');
       if (!message) return;
 
       const displayLabel = selectedTarget === 'AUTO' ? '⚡원클릭(자동)' : `@${selectedTarget}`;
@@ -269,7 +262,7 @@
       sendBtn.textContent = selectedTarget === 'AUTO' ? '자동실행중...' : '전송중...';
 
       try {
-        const res = await fetch(url, {
+        const res = await fetch(GAS_URL, {
           method: 'POST',
           body: JSON.stringify({
             project: projectEl.value,
@@ -297,7 +290,6 @@
       }
     }
 
-    // Enter 전송 (Shift+Enter 줄바꿈)
     inputEl.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
